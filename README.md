@@ -10,7 +10,7 @@ every number wears an evidence tier, refuted claims are executed in public, and
 every edition ships hashed and (optionally) signed. Combatant quotes hand off to
 the lens automatically.
 
-**Live reference paper:** [The Love-Star Daily](https://cambridgetcg.github.io/love-star-daily/) ·
+**Reference paper:** [The Love-Star Daily](https://cambridgetcg.github.io/love-star-daily/) ·
 **this framework:** rendered by `lib/render.mjs`, zero dependencies, pure Node ≥ 18.
 
 ## Your own newspaper in three steps
