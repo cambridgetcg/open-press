@@ -20,8 +20,8 @@
       "blocks": [
         { "type": "tiles", "tiles": [
           { "n": "4", "note": "evidence tiers — the fixed spine", "tier": "verified" },
-          { "n": "1 JSON", "note": "one file becomes one signed edition" },
-          { "n": "0 deps", "note": "pure Node; no build, no network" },
+          { "n": "1 JSON", "note": "one file becomes one signed edition", "tier": "verified" },
+          { "n": "0 deps", "note": "pure Node; no build, no network", "tier": "verified" },
           { "n": "🔎", "note": "claimed quotes auto-link to captioneer" }
         ] },
         { "type": "timeline", "items": [
