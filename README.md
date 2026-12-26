@@ -42,8 +42,10 @@ That's the whole framework. A paper is **two kinds of file**:
 | ✗ | **refuted** | killed in verification — shown struck-through, never deleted |
 
 A claim on the **claimed** tier that carries a `quote` field gets a
-`captioneer.io/?text=…` deep-link automatically. That is the tie to the lens:
-the press hands every combatant statement to the reader's own eye.
+`captioneer.io/#t=…` deep-link automatically. That is the tie to the lens:
+the press hands every combatant statement to the reader's own eye. The quote
+travels in the URL fragment, which browsers do not send to the server; the lens
+ignores text in the query (`?text=`).
 
 ## Edition block types
 
