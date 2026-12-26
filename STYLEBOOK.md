@@ -70,8 +70,10 @@ whose trust deserves better inputs. 讀者係愛星人,唔係流量。
 
 **captioneer.io (the verisleight reader / open-lens).** Registered as the paper's official
 instrument for rule 3 (combatants get quoted, not believed) and rule 6 (euphemism watchlist).
-Usage: ○聲稱-tier quotes ship with a deep-link (`captioneer.io/?text=…`) so any reader can run
+Usage: ○聲稱-tier quotes ship with a deep-link (`captioneer.io/#t=…`) so any reader can run
 the exhibit through the lens themselves — on-device, span-anchored, benign readings shown.
 Limits honoured: it reads words, never minds; unmarked ≠ clean; no truth verdicts, ever —
 the tier stamp stays the paper's judgment, the lens is the reader's own eye.
 Registered forward-only; archived editions stay byte-locked (rule 8).
+Amended 2026-12-26: the deep-link was `?text=…`, which the lens does not read. Links in editions
+archived before this date open the lens without their quote.
