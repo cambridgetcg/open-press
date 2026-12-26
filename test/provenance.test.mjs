@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,4 +92,45 @@ test("CLI builds and verifies a signed archive with an entry-scoped key", (t) =>
   const rejected = spawnSync(process.execPath, [pressCli, "verify", htmlPath], { encoding: "utf8" });
   assert.equal(rejected.status, 1);
   assert.match(rejected.stdout, /^FAILED COPY /);
+});
+
+test("the README's steps work in a new paper's own folder, and the archive is not written over", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "open-press-steps-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cwd = join(dir, "morning-ledger");
+  mkdirSync(cwd);
+  const run = (...args) => spawnSync(process.execPath, [pressCli, ...args], { cwd, encoding: "utf8" });
+  const write = (e) => writeFileSync(join(cwd, "my-edition.json"), JSON.stringify(e));
+  const archive = () => JSON.parse(readFileSync(join(cwd, "editions.json"), "utf8"));
+
+  assert.equal(run("new", "The Morning Ledger").status, 0);
+  assert.match(run("new", "Another").stderr, /already here/);
+  write(edition);
+  const built = run("build", "my-edition.json");
+  assert.equal(built.status, 0, built.stderr);
+  assert.equal(archive().paper, "The Morning Ledger");
+  const page = join(cwd, "editions/2026-07-10-no1.html");
+  assert.equal(run("verify", page).status, 0);
+
+  const first = readFileSync(page, "utf8");
+  assert.equal(run("build", "my-edition.json").status, 0, "building the same edition again changes nothing");
+  write({ ...edition, lead: { ...edition.lead, headline: "Another headline" } });
+  const again = run("build", "my-edition.json");
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /already in the archive/);
+  assert.equal(readFileSync(page, "utf8"), first);
+  assert.equal(run("build", "my-edition.json", "--replace").status, 0);
+  assert.notEqual(readFileSync(page, "utf8"), first);
+  assert.equal(archive().editions.length, 1);
+});
+
+test("a paper is not filed in another paper's archive", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "open-press-other-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "press.config.json"), JSON.stringify({ name: "Mine" }));
+  writeFileSync(join(dir, "editions.json"), JSON.stringify({ paper: "Theirs", editions: [] }));
+  writeFileSync(join(dir, "my-edition.json"), JSON.stringify(edition));
+  const built = spawnSync(process.execPath, [pressCli, "build", "my-edition.json"], { cwd: dir, encoding: "utf8" });
+  assert.equal(built.status, 1);
+  assert.match(built.stderr, /archive of "Theirs", not of "Mine"/);
 });
