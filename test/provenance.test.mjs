@@ -134,3 +134,43 @@ test("a paper is not filed in another paper's archive", (t) => {
   assert.equal(built.status, 1);
   assert.match(built.stderr, /archive of "Theirs", not of "Mine"/);
 });
+
+test("a signed edition is not lost: not by another folder, not by --replace, not by a bad key", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "open-press-signed-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "press.config.json"), JSON.stringify({ name: "Mine" }));
+  const write = (e) => writeFileSync(join(dir, "e.json"), JSON.stringify(e));
+  const run = (env, ...args) => spawnSync(process.execPath, [pressCli, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, PRESS_SIGN_HEX: env } });
+  const key = "11".repeat(32);
+
+  write(edition);
+  assert.equal(run(key, "build", "e.json").status, 0);
+  const record = readFileSync(join(dir, "editions.json"), "utf8");
+  for (const args of [["build", "e.json", "--outdir", "out"], ["build", "e.json", "--replace"], ["build", "--replace", "e.json"]]) {
+    const tried = run("", ...args);
+    assert.equal(tried.status, 1, args.join(" "));
+    assert.match(tried.stderr, /already in the archive, signed/);
+  }
+  const badKey = run("0x" + key, "build", "e.json");
+  assert.equal(badKey.status, 1);
+  assert.match(badKey.stderr, /not 64 hex characters/);
+  assert.doesNotMatch(badKey.stderr, /1111/);
+  assert.equal(readFileSync(join(dir, "editions.json"), "utf8"), record);
+  assert.equal(run("", "verify", "editions/2026-07-10-no1.html").status, 0);
+});
+
+test("a date or number that can't name a file is refused, and so is a folder with no paper", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "open-press-names-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const build = (e) => {
+    writeFileSync(join(dir, "e.json"), JSON.stringify(e));
+    return spawnSync(process.execPath, [pressCli, "build", "e.json"], { cwd: dir, encoding: "utf8" });
+  };
+  assert.match(build(edition).stderr, /no press\.config\.json here/);
+  writeFileSync(join(dir, "press.config.json"), JSON.stringify({ name: "Mine" }));
+  for (const bad of [{ date: "../../escaped" }, { date: "2026/12/26" }, { date: "" }, { no: "/../../up" }, { no: { a: 1 } }]) {
+    const built = build({ ...edition, ...bad });
+    assert.equal(built.status, 1, JSON.stringify(bad));
+    assert.match(built.stderr, /because it names the file/);
+  }
+});

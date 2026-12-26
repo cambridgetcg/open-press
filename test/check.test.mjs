@@ -27,6 +27,9 @@ const refused = [
   ["tier on a prose block that has paragraphs", withBlocks({ type: "prose", tier: "claimed", paragraphs: ["Words."] }), /blocks\[0\]: "tier" is not printed on a prose block \(put it on each paragraph\)/],
   ["quote on a tiles block", withBlocks({ type: "tiles", quote: "q", tiles: [{ n: "x", note: "n" }] }), /blocks\[0\]: "quote" is not printed on a tiles block/],
   ["tier on raw HTML", withBlocks({ type: "raw", html: "", tier: "verified" }), /blocks\[0\]: "tier" is not printed on a raw block/],
+  ["quote on a paragraph that is not claimed", withBlocks({ type: "prose", paragraphs: [{ text: "Words.", tier: "reported", quote: "q" }] }), /paragraphs\[0\]: "quote" is printed only/],
+  ["quote on a tile", withBlocks({ type: "tiles", tiles: [{ n: "x", note: "n", tier: "claimed", quote: "q" }] }), /tiles\[0\]: "quote" is printed only/],
+  ["quote on the lead", { date: "2026-12-26", lead: { headline: "H", tier: "claimed", quote: "q" } }, /^lead: "quote" is printed only/],
   ["section headline", { date: "2026-12-26", sections: [{ headline: "Down 94%" }] }, /^sections\[0\]: a figure without a tier/],
   ["lead headline", { date: "2026-12-26", lead: { headline: "Down 94%" } }, /^lead: a figure without a tier/],
 ];
