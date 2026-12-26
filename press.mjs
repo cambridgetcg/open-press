@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** press.mjs — the open-press CLI. No dependencies; Node ≥ 18.
  *
- *   node press.mjs build <edition.json> [--paper press.config.json]
+ *   node press.mjs build <edition.json> [--paper press.config.json] [--outdir editions] [--replace]
  *       → refuses unknown tiers, unknown blocks and figures without a tier;
  *         otherwise renders a standalone HTML edition into editions/, signs it
  *         if PRESS_SIGN_HEX is set, updates editions.json, and prints the hash.
@@ -51,6 +51,10 @@ if (cmd === "new") {
     palette: {},
   };
   const out = flag("--out", "press.config.json");
+  if (existsSync(out)) {
+    console.error(`${out} is already here. Start a new paper in a folder of its own, or name another file with --out.`);
+    process.exit(1);
+  }
   writeFileSync(out, JSON.stringify(cfg, null, 2));
   console.log(`Wrote ${out}. Edit it, write an edition.json (see examples/), then:  node press.mjs build <edition.json>`);
   process.exit(0);
@@ -86,11 +90,12 @@ if (cmd === "verify") {
 if (cmd === "build") {
   const editionPath = args[1];
   if (!editionPath) {
-    console.error("usage: node press.mjs build <edition.json> [--paper press.config.json] [--outdir editions]");
+    console.error("usage: node press.mjs build <edition.json> [--paper press.config.json] [--outdir editions] [--replace]");
     process.exit(1);
   }
-  const paperPath = flag("--paper", join(HERE, "press.config.json"));
-  const outdir = flag("--outdir", join(dirname(editionPath), "..", "editions"));
+  // The paper whose folder you are in; the reference paper only if there is none.
+  const paperPath = flag("--paper", existsSync("press.config.json") ? "press.config.json" : join(HERE, "press.config.json"));
+  const outdir = flag("--outdir", "editions");
   const paper = readJSON(paperPath);
   const edition = readJSON(editionPath);
 
@@ -111,16 +116,23 @@ if (cmd === "build") {
   const prov = provenance(Buffer.from(bare, "utf8"));
   const withProv = render(paper, { ...canonicalEdition, ...prov, signing_pubkey_hex: prov.signing_pubkey_hex });
 
-  if (!existsSync(outdir)) mkdirSync(outdir, { recursive: true });
   const slug = `${edition.date ?? "undated"}-no${edition.no ?? "x"}.html`;
   const outfile = join(outdir, slug);
+  const manifestPath = join(dirname(outdir), "editions.json");
+  const archived = existsSync(manifestPath) ? readJSON(manifestPath) : null;
+  if (archived && archived.paper !== paper.name) {
+    console.error(`Not built: ${manifestPath} is the archive of "${archived.paper}", not of "${paper.name}". Build in a folder of your own, or give --outdir.`);
+    process.exit(1);
+  }
+  if (existsSync(outfile) && !args.includes("--replace") && readFileSync(outfile, "utf8") !== withProv) {
+    console.error(`Not built: ${outfile} is already in the archive. Give this edition another number or date, or add --replace while you are still drafting it.`);
+    process.exit(1);
+  }
+  mkdirSync(outdir, { recursive: true });
   writeFileSync(outfile, withProv);
 
   // Update the editions manifest.
-  const manifestPath = join(dirname(outdir), "editions.json");
-  const manifest = existsSync(manifestPath)
-    ? readJSON(manifestPath)
-    : { paper: paper.name, signing_key: { scheme: PROVENANCE_SCHEME, pubkey_hex: prov.signing_pubkey_hex ?? paper.signing_pubkey_hex ?? "" }, editions: [] };
+  const manifest = archived ?? { paper: paper.name, signing_key: { scheme: PROVENANCE_SCHEME, pubkey_hex: prov.signing_pubkey_hex ?? paper.signing_pubkey_hex ?? "" }, editions: [] };
   manifest.signing_key = {
     ...(manifest.signing_key ?? {}),
     scheme: PROVENANCE_SCHEME,

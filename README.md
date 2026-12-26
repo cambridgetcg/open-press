@@ -15,12 +15,18 @@ the lens automatically.
 
 ## Your own newspaper in three steps
 
+In a folder of its own, beside this one:
+
 ```sh
-node press.mjs new "The Morning Ledger"   # scaffolds press.config.json — edit it
-#   ... write an edition.json (copy examples/edition.example.json) ...
-node press.mjs build my-edition.json       # → checks tiers, renders, hashes, signs, archives
-node press.mjs verify editions/DATE-noN.html # → checks the copy + signature, not the facts
+mkdir ../morning-ledger && cd ../morning-ledger
+node ../open-press/press.mjs new "The Morning Ledger"      # scaffolds press.config.json — edit it
+cp ../open-press/examples/edition.example.json my-edition.json   # ... and write your edition in it
+node ../open-press/press.mjs build my-edition.json         # → checks tiers, renders, hashes, signs, archives
+node ../open-press/press.mjs verify editions/DATE-noN.html # → checks the copy + signature, not the facts
 ```
+
+An edition in the archive is not written over. While you are still drafting one,
+add `--replace`.
 
 That's the whole framework. A paper is **two kinds of file**:
 
@@ -52,14 +58,16 @@ ignores text in the query (`?text=`).
 `build` stops, and names the place, when an edition has:
 
 - a tier other than the four;
+- a tier or a quote on a block that would not print it;
 - a block type it does not know;
 - a figure without a tier. A figure is text with a digit in it. The headline and
   dek take the tier of their lead or section, a table takes one tier for all its
   cells, and every other paragraph, tile, item or line takes its own.
 
-Dates and datelines are not counted as figures. It cannot see a number spelled
-out in words, and it does not read `raw` HTML; it lists the raw blocks so you can
-tier them yourself. It checks that a tier is there, never that it is the right one.
+Dates and datelines are not counted as figures. It does not look at the press
+line, the method note, corrections, source titles or block labels, and it cannot
+see a number spelled out in words. It does not read `raw` HTML either; it lists
+the raw blocks so you can tier them yourself. It checks that a tier is there, never that it is the right one.
 
 ## Edition block types
 

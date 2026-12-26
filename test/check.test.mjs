@@ -24,6 +24,9 @@ const refused = [
   ["timeline item", withBlocks({ type: "timeline", items: [{ date: "7 July", text: "3 ships" }] }), /items\[0\]: a figure without a tier/],
   ["verdict line", withBlocks({ type: "verdict", lines: [{ label: "L", text: "down 4" }] }), /lines\[0\]: a figure without a tier/],
   ["table", withBlocks({ type: "table", head: ["who"], rows: [["a", "12"]] }), /blocks\[0\]: a figure without a tier/],
+  ["tier on a prose block that has paragraphs", withBlocks({ type: "prose", tier: "claimed", paragraphs: ["Words."] }), /blocks\[0\]: "tier" is not printed on a prose block \(put it on each paragraph\)/],
+  ["quote on a tiles block", withBlocks({ type: "tiles", quote: "q", tiles: [{ n: "x", note: "n" }] }), /blocks\[0\]: "quote" is not printed on a tiles block/],
+  ["tier on raw HTML", withBlocks({ type: "raw", html: "", tier: "verified" }), /blocks\[0\]: "tier" is not printed on a raw block/],
   ["section headline", { date: "2026-12-26", sections: [{ headline: "Down 94%" }] }, /^sections\[0\]: a figure without a tier/],
   ["lead headline", { date: "2026-12-26", lead: { headline: "Down 94%" } }, /^lead: a figure without a tier/],
 ];
