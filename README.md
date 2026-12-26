@@ -15,12 +15,18 @@ the lens automatically.
 
 ## Your own newspaper in three steps
 
+In a folder of its own, beside this one:
+
 ```sh
-node press.mjs new "The Morning Ledger"   # scaffolds press.config.json — edit it
-#   ... write an edition.json (copy examples/edition.example.json) ...
-node press.mjs build my-edition.json       # → renders, hashes, signs, archives
-node press.mjs verify editions/DATE-noN.html # → checks the copy + signature
+mkdir ../morning-ledger && cd ../morning-ledger
+node ../open-press/press.mjs new "The Morning Ledger"      # scaffolds press.config.json — edit it
+cp ../open-press/examples/edition.example.json my-edition.json   # ... and write your edition in it
+node ../open-press/press.mjs build my-edition.json         # → checks tiers, renders, hashes, signs, archives
+node ../open-press/press.mjs verify editions/DATE-noN.html # → checks the copy + signature, not the facts
 ```
+
+An edition in the archive is not written over. While you are still drafting one,
+add `--replace`. A signed edition is never replaced by an unsigned one.
 
 That's the whole framework. A paper is **two kinds of file**:
 
@@ -42,21 +48,41 @@ That's the whole framework. A paper is **two kinds of file**:
 | ✗ | **refuted** | killed in verification — shown struck-through, never deleted |
 
 A claim on the **claimed** tier that carries a `quote` field gets a
-`captioneer.io/?text=…` deep-link automatically. That is the tie to the lens:
-the press hands every combatant statement to the reader's own eye.
+`captioneer.io/#t=…` deep-link automatically. That is the tie to the lens:
+the press hands every combatant statement to the reader's own eye. The quote
+travels in the URL fragment, which browsers do not send to the server; the lens
+ignores text in the query (`?text=`).
+
+### What the build refuses
+
+`build` stops, and names the place, when an edition has:
+
+- a tier that is neither one of the four nor one your `press.config.json` adds;
+- a tier on a block that would not print it, or a quote anywhere but on a claimed
+  paragraph;
+- a date or number that could not name a file;
+- a block type it does not know;
+- a figure without a tier. A figure is text with a digit in it. The headline and
+  dek take the tier of their lead or section, a table takes one tier for all its
+  cells, and every other paragraph, tile, item or line takes its own.
+
+Dates and datelines are not counted as figures. It does not look at the
+edition's own label, press line, method note, corrections or source titles, and it
+cannot see a number spelled out in words. It does not read `raw` HTML either; it lists
+the raw blocks so you can tier them yourself. It checks that a tier is there, never that it is the right one.
 
 ## Edition block types
 
 Inside a section's `blocks`, each block has a `type`:
 
-- `prose` — `paragraphs: [ "…" | { text, tier?, quote? } ]`
+- `prose` — `paragraphs: [ "…" | { text, tier?, quote? } ]`, or one `{ text, tier?, quote? }`
 - `tiles` — stat tiles `{ n, unit?, note, tier? }`
 - `timeline` — dated items `{ date, text, tier?, hot? }`
-- `verdict` — labelled lines `{ label, text }` in a boxed judgment
-- `table` — `{ head: [...], rows: [[...]] }`
+- `verdict` — a `title` and labelled lines `{ label, text, tier? }` in a boxed judgment
+- `table` — `{ head: [...], rows: [[...]], tier? }`
 - `raw` — an escape hatch: your own HTML (custom charts/SVG). Author-escaped.
 
-See `examples/edition.example.json` for a working edition using every block,
+See `examples/edition.example.json` for a working edition,
 `schema/edition.schema.json` for the contract, and `STYLEBOOK.md` for the ten
 rules the tiers exist to enforce.
 
@@ -76,7 +102,8 @@ the edition's colophon and its `editions.json` entry. The generated hash and
 signature colophon elements are explicitly excluded from the canonical bytes
 (a file cannot contain its own digest); `node press.mjs verify` removes exactly
 those generated elements, checks the colophon against the manifest, recomputes
-the digest, and verifies any signature. Set `PRESS_SIGN_HEX` (a 32-byte ed25519
+the digest, and verifies any signature. It says the copy is the one that was
+published, not that what it reports is true. Set `PRESS_SIGN_HEX` (a 32-byte ed25519
 seed, hex) to ed25519-sign the digest — no key ever touches disk. Each signed
 manifest entry records its own public key so key rotation remains verifiable.
 A digest can be anchored on a public chain (the reference paper anchors its
