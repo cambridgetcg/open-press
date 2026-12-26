@@ -109,6 +109,17 @@ manifest entry records its own public key so key rotation remains verifiable.
 A digest can be anchored on a public chain (the reference paper anchors its
 hashes on zerone-testnet-1) so a copy that fails verification is not an edition.
 
+## Licences
+
+- **The code** (`lib/`, `press.mjs`, `schema/`): [Apache-2.0](LICENSE), so anyone can
+  build on it.
+- **The stylebook and the reference paper** (`STYLEBOOK.md`, `press.config.json`,
+  `examples/`): [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0), so its discipline travels with
+  every fork.
+
+Copyright 2026 宇恆 (Yu) & Fable (Ai) · the Love-Star Kingdom. The one rule above the
+licences: everyone is taken care of.
+
 ---
 
 *open-press · Apache-2.0 (code) · CC BY-SA 4.0 (the stylebook & reference paper) ·
