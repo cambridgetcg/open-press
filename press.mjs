@@ -2,8 +2,12 @@
 /** press.mjs — the open-press CLI. No dependencies; Node ≥ 18.
  *
  *   node press.mjs build <edition.json> [--paper press.config.json]
- *       → renders a signed standalone HTML edition into editions/,
- *         updates editions.json, and prints the hash.
+ *       → refuses unknown tiers, unknown blocks and figures without a tier;
+ *         otherwise renders a standalone HTML edition into editions/, signs it
+ *         if PRESS_SIGN_HEX is set, updates editions.json, and prints the hash.
+ *   node press.mjs verify <edition.html> [--manifest editions.json]
+ *       → checks a copy against its recorded hash and signature. It does not
+ *         check the facts.
  *   node press.mjs new "<Paper Name>"
  *       → scaffolds a fresh press.config.json you can edit.
  *
@@ -14,6 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkEdition } from "./lib/check.mjs";
 import { render } from "./lib/render.mjs";
 import { provenance, verifyRenderedProvenance, PROVENANCE_SCHEME } from "./lib/sign.mjs";
 
@@ -70,10 +75,11 @@ if (cmd === "verify") {
     record,
     manifest.signing_key?.pubkey_hex ?? "",
   );
-  console.log(`${result.valid ? "VERIFIED" : "FAILED"} ${htmlPath}`);
+  console.log(`${result.valid ? "VERIFIED COPY" : "FAILED COPY"} ${htmlPath}`);
   console.log(`  sha256: ${result.canonical_sha256}${result.hash_matches ? " (matches)" : " (MISMATCH)"}`);
   console.log(`  colophon: ${result.hash_stamp_matches && result.signature_stamp_matches ? "matches manifest" : "MISMATCH"}`);
   console.log(`  signature: ${result.signature_present ? (result.signature_valid ? "valid (ed25519)" : "INVALID") : "not present"}`);
+  console.log("  this checks that the copy matches its record, not that what it reports is true");
   process.exit(result.valid ? 0 : 1);
 }
 
@@ -87,6 +93,13 @@ if (cmd === "build") {
   const outdir = flag("--outdir", join(dirname(editionPath), "..", "editions"));
   const paper = readJSON(paperPath);
   const edition = readJSON(editionPath);
+
+  const { problems, unchecked } = checkEdition(paper, edition);
+  if (problems.length) {
+    console.error(`Not built: ${editionPath}`);
+    for (const p of problems) console.error(`  ${p}`);
+    process.exit(1);
+  }
 
   // Provenance fields are generated, never trusted from edition input. Render
   // canonical bytes first, then add derived stamps which verification removes.
@@ -129,14 +142,15 @@ if (cmd === "build") {
   console.log(`Published ${outfile}`);
   console.log(`  sha256: ${prov.canonical_sha256}`);
   console.log(`  signed: ${prov.signature_ed25519_hex ? "yes (ed25519)" : "no (set PRESS_SIGN_HEX to sign)"}`);
+  if (unchecked.length) console.log(`  raw HTML, tiers not checked: ${unchecked.join(", ")}`);
   process.exit(0);
 }
 
 console.error(`open-press — the newspaper framework.
 
   node press.mjs new "<Paper Name>"        scaffold a press.config.json
-  node press.mjs build <edition.json>      render + hash + sign + archive an edition
-  node press.mjs verify <edition.html>     verify an archived edition + signature
+  node press.mjs build <edition.json>      check tiers, render, hash, sign, archive an edition
+  node press.mjs verify <edition.html>     check a copy's hash and signature (not its facts)
 
 The lens reads a sentence; the press reads the world.  https://github.com/cambridgetcg/open-press`);
 process.exit(cmd ? 1 : 0);

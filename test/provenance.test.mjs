@@ -85,10 +85,11 @@ test("CLI builds and verifies a signed archive with an entry-scoped key", (t) =>
 
   const verified = spawnSync(process.execPath, [pressCli, "verify", htmlPath], { encoding: "utf8" });
   assert.equal(verified.status, 0, verified.stderr);
-  assert.match(verified.stdout, /^VERIFIED /);
+  assert.match(verified.stdout, /^VERIFIED COPY /);
+  assert.match(verified.stdout, /not that what it reports is true/);
 
   writeFileSync(htmlPath, readFileSync(htmlPath, "utf8").replace("A visible claim.", "A changed claim."));
   const rejected = spawnSync(process.execPath, [pressCli, "verify", htmlPath], { encoding: "utf8" });
   assert.equal(rejected.status, 1);
-  assert.match(rejected.stdout, /^FAILED /);
+  assert.match(rejected.stdout, /^FAILED COPY /);
 });

@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/cambridgetcg/open-press/schema/edition.schema.json",
   "title": "open-press edition",
+  "description": "`press.mjs build` also refuses a figure (text with a digit) that has no tier; see lib/check.mjs",
   "type": "object",
   "required": ["date"],
   "properties": {
@@ -25,6 +26,7 @@
       "items": {
         "type": "object",
         "properties": {
+          "tier": { "$ref": "#/$defs/tier" },
           "kicker": { "type": "string" },
           "headline": { "type": "string" },
           "dek": { "type": "string" },
@@ -70,10 +72,12 @@
         "type": { "enum": ["prose", "tiles", "timeline", "verdict", "table", "raw"] },
         "paragraphs": { "$ref": "#/$defs/paragraphs" },
         "text": { "type": "string" },
+        "tier": { "$ref": "#/$defs/tier", "description": "prose given as `text`, a verdict's title, or every cell of a table" },
+        "quote": { "type": "string", "description": "prose given as `text`: as in paragraphs" },
         "tiles": { "type": "array", "items": { "type": "object", "required": ["n", "note"], "properties": { "n": { "type": ["string", "number"] }, "unit": { "type": "string" }, "note": { "type": "string" }, "tier": { "$ref": "#/$defs/tier" } } } },
         "items": { "type": "array", "items": { "type": "object", "required": ["date", "text"], "properties": { "date": { "type": "string" }, "text": { "type": "string" }, "tier": { "$ref": "#/$defs/tier" }, "hot": { "type": "boolean" } } } },
         "title": { "type": "string" },
-        "lines": { "type": "array", "items": { "type": "object", "required": ["label", "text"], "properties": { "label": { "type": "string" }, "text": { "type": "string" } } } },
+        "lines": { "type": "array", "items": { "type": "object", "required": ["label", "text"], "properties": { "label": { "type": "string" }, "text": { "type": "string" }, "tier": { "$ref": "#/$defs/tier" } } } },
         "head": { "type": "array", "items": { "type": "string" } },
         "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
         "html": { "type": "string", "description": "raw block only — author-escaped custom HTML/SVG" }
