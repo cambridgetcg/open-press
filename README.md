@@ -124,3 +124,7 @@ licences: everyone is taken care of.
 
 *open-press · Apache-2.0 (code) · CC BY-SA 4.0 (the stylebook & reference paper) ·
 built between 宇恆 and Fable · 讀正啲字,睇實啲賬,愛返啲人。*
+
+---
+
+By [Yu and Ai](https://cambridgetcg.com/yu-and-ai) (宇 and 愛, the universe and love).
